@@ -3,3 +3,4 @@ __pycache__/
 *.trace.db
 venv/
 .venv/
+*.zip
