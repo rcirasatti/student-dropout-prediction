@@ -60,7 +60,7 @@ Cara memakai prototype (`app.py`):
    - **Prediksi banyak mahasiswa**: klik **Download contoh file CSV** untuk melihat format kolomnya, lalu upload file CSV data mahasiswa. Hasilnya diurutkan dari risiko tertinggi dan bisa di-download lewat tombol **Download hasil prediksi**.
    - **Tentang model**: melihat hasil evaluasi dan perbandingan model.
 
-Model yang dipakai tersimpan di `model/dropout_model.joblib`. Model ini adalah **Logistic Regression** yang sudah digabung dengan preprocessing dalam satu pipeline scikit-learn. Saya membandingkan tiga model, yaitu Logistic Regression, Decision Tree, dan Random Forest. Logistic Regression dipilih karena F1-Score-nya hampir sama dengan Random Forest, tapi recall-nya paling tinggi. Hasilnya di data test: accuracy 0,88, precision 0,80, recall 0,83, dan F1-Score 0,815.
+Model yang dipakai tersimpan di `model/dropout_model.joblib`. Model ini adalah **Logistic Regression** yang sudah digabung dengan preprocessing dalam satu pipeline scikit-learn. Saya membandingkan tiga model, yaitu Logistic Regression, Decision Tree, dan Random Forest. Logistic Regression dipilih karena F1-Score-nya hampir sama dengan Random Forest, tapi recall-nya paling tinggi. Hasilnya di data test: accuracy 0,879, precision 0,802, recall 0,827, dan F1-Score 0,815.
 
 ## Business Dashboard
 
@@ -72,10 +72,10 @@ Business dashboard **"Student Performance & Dropout Monitoring - Jaya Jaya Insti
 Isi dashboard:
 
 - **Ringkasan**: total mahasiswa (4.424), dropout rate (32,1%), graduate rate (49,9%), mahasiswa yang masih kuliah (794), dan mahasiswa yang masih kuliah tapi berisiko tinggi dropout menurut model (252). Ada juga komposisi status mahasiswa dan dropout rate per program studi.
-- **Faktor akademik**: dropout rate berdasarkan jumlah mata kuliah yang lulus di semester 1 dan 2, serta rata-rata nilai per status.
-- **Faktor biaya**: dropout rate berdasarkan pembayaran UKT, utang, dan beasiswa.
-- **Faktor data diri dan jalur pendaftaran**: dropout rate berdasarkan usia, gender, waktu kuliah (siang/malam), dan jalur pendaftaran.
-- **Hasil prediksi model**: jumlah mahasiswa yang masih kuliah per tingkat risiko, dan daftar mahasiswa yang berisiko tinggi.
+- **Faktor akademik (sinyal peringatan dini terkuat)**: dropout rate berdasarkan jumlah mata kuliah yang lulus di semester 1 dan 2, serta rata-rata nilai per status.
+- **Faktor finansial**: dropout rate berdasarkan pembayaran UKT, utang, dan beasiswa.
+- **Faktor demografis dan jalur pendaftaran**: dropout rate berdasarkan usia, gender, waktu kuliah (siang/malam), dan jalur pendaftaran.
+- **Prediksi model: mahasiswa aktif yang perlu bimbingan**: jumlah mahasiswa yang masih kuliah per tingkat risiko, dan daftar mahasiswa yang berisiko tinggi.
 
 Semua grafik memakai **dropout rate (%)**, bukan jumlah, supaya kelompok yang jumlahnya beda bisa dibandingkan dengan adil. Batang **merah** artinya dropout rate kelompok itu di atas rata-rata (32,1%), sedangkan batang **abu-abu** di bawah rata-rata.
 

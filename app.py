@@ -168,6 +168,11 @@ def get_average_student(_model):
     return np.asarray(transformed.mean(axis=0)).ravel()
 
 
+def format_percent(value):
+    """Menulis angka sebagai persen dengan koma desimal, misal 13,4%."""
+    return f"{value:.1%}".replace(".", ",")
+
+
 def get_risk_level(probability):
     """Mengubah kemungkinan dropout menjadi tingkat risiko."""
     if probability >= HIGH_RISK:
@@ -209,7 +214,7 @@ def show_result_panel(probability, level):
         f'style="border-color:{RISK_COLORS[level]}">'
         '<p class="label">Tingkat risiko dropout</p>'
         f'<p class="level" style="color:{RISK_COLORS[level]}">{level}</p>'
-        f'<p class="note">Kemungkinan dropout {probability:.1%}. '
+        f'<p class="note">Kemungkinan dropout {format_percent(probability)}. '
         f"{RISK_NOTES[level]}</p></div>"
         f'<div class="scale"><div class="marker" '
         f'style="left:calc({probability * 100:.1f}% - 1px)"></div></div>'
@@ -476,12 +481,13 @@ def show_model_info():
              "semester 1–2.")
     columns = st.columns(4)
     for column, name in zip(columns, MODEL_RESULTS.columns):
-        column.metric(name, f"{best[name]:.1%}")
+        column.metric(name, format_percent(best[name]))
     st.caption("Hasil di data test (20% data yang tidak dipakai saat "
                "melatih model).")
 
     section_label("Perbandingan model")
-    st.dataframe(MODEL_RESULTS, width="stretch")
+    comparison = MODEL_RESULTS.map(lambda v: f"{v:.3f}".replace(".", ","))
+    st.dataframe(comparison, width="stretch")
     st.markdown(
         "- **Recall**: dari semua mahasiswa yang benar-benar dropout, "
         "berapa persen yang berhasil ditebak model.\n"
