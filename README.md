@@ -52,11 +52,13 @@ docker run -d -p 3000:3000 --name metabase \
 
 Prototype juga bisa langsung dibuka secara online di Streamlit Community Cloud: **https://student-dropout-prediction-rcirasatti.streamlit.app**
 
-Isi prototype Streamlit (`app.py`):
+Cara memakai prototype (`app.py`):
 
-- **Prediksi Satu Mahasiswa**: isi data mahasiswa (program studi, data diri, pembayaran UKT, dan nilai semester 1–2), lalu klik **Prediksi**. Hasilnya berupa kemungkinan dropout (%), tingkat risiko (**Rendah** < 30%, **Sedang** 30–50%, **Tinggi** ≥ 50%), faktor yang paling berpengaruh, dan saran tindak lanjut.
-- **Prediksi Banyak Mahasiswa (CSV)**: upload file CSV dengan format kolom yang sama seperti dataset (contoh file bisa di-download di halaman tersebut). Hasilnya diurutkan dari risiko tertinggi dan bisa di-download.
-- **Tentang Model**: hasil evaluasi dan perbandingan model.
+1. Buka link Streamlit di atas, atau jalankan `streamlit run app.py` lalu buka http://localhost:8501.
+2. Pilih menu di sidebar sebelah kiri:
+   - **Prediksi satu mahasiswa**: isi data mahasiswa (program studi, data diri, pembayaran UKT, dan nilai semester 1–2), lalu klik **Prediksi**. Hasilnya berupa kemungkinan dropout (%), tingkat risiko (**Rendah** < 30%, **Sedang** 30–50%, **Tinggi** ≥ 50%), faktor yang paling berpengaruh, dan saran tindak lanjut.
+   - **Prediksi banyak mahasiswa**: klik **Download contoh file CSV** untuk melihat format kolomnya, lalu upload file CSV data mahasiswa. Hasilnya diurutkan dari risiko tertinggi dan bisa di-download lewat tombol **Download hasil prediksi**.
+   - **Tentang model**: melihat hasil evaluasi dan perbandingan model.
 
 Model yang dipakai tersimpan di `model/dropout_model.joblib`. Model ini adalah **Logistic Regression** yang sudah digabung dengan preprocessing dalam satu pipeline scikit-learn. Saya membandingkan tiga model, yaitu Logistic Regression, Decision Tree, dan Random Forest. Logistic Regression dipilih karena F1-Score-nya hampir sama dengan Random Forest, tapi recall-nya paling tinggi. Hasilnya di data test: accuracy 0,88, precision 0,80, recall 0,83, dan F1-Score 0,815.
 
