@@ -29,12 +29,17 @@ MODEL_RESULTS = pd.DataFrame({
     "F1-Score": [0.815, 0.816, 0.784],
 }).set_index("Model")
 
-COLOR_HIGH = "#c0392b"
-COLOR_MEDIUM = "#e69f00"
-COLOR_LOW = "#2e8b57"
-COLOR_GOOD = "#2e86ab"
+COLOR_HIGH = "#b23a3a"
+COLOR_MEDIUM = "#d08c2b"
+COLOR_LOW = "#3f7d5a"
+COLOR_GOOD = "#4a7aa8"
 RISK_COLORS = {"Tinggi": COLOR_HIGH, "Sedang": COLOR_MEDIUM,
                "Rendah": COLOR_LOW}
+RISK_NOTES = {
+    "Tinggi": "Perlu segera dihubungi dan diberi bimbingan.",
+    "Sedang": "Perlu dipantau di semester berikutnya.",
+    "Rendah": "Belum ada tanda-tanda akan dropout.",
+}
 
 COURSE_LABELS = {
     33: "Biofuel Production Technologies",
@@ -114,12 +119,31 @@ RESULT_COLUMNS = {
 }
 CUSTOM_CSS = """
 <style>
-.block-container {padding-top: 2rem;}
-.risk-card {border-radius: 12px; padding: 18px 22px; color: white;
-            margin-bottom: 8px;}
-.risk-card h2 {margin: 0; color: white; font-size: 1.9rem;}
-.risk-card p {margin: 4px 0 0 0; font-size: 0.95rem;}
-.small-note {color: #6b7280; font-size: 0.85rem;}
+.block-container {padding-top: 2.5rem; max-width: 1150px;}
+h1 {font-size: 1.8rem !important; font-weight: 600 !important;}
+.section-label {font-size: 0.78rem; font-weight: 600; letter-spacing: .06em;
+                text-transform: uppercase; color: #52606d;
+                margin: 0 0 .4rem 0;}
+.result-panel {border-left: 6px solid; background: #f3f5f8;
+               padding: 1rem 1.25rem; border-radius: 4px;}
+.result-panel .label {font-size: .85rem; color: #52606d; margin: 0;}
+.result-panel .level {font-size: 1.9rem; font-weight: 600; margin: 0;}
+.result-panel .note {margin: .2rem 0 0 0; color: #323f4b;}
+.scale {position: relative; height: 12px; border-radius: 6px;
+        margin: 1.6rem 0 .3rem 0;
+        background: linear-gradient(to right, #cfe3d6 0 30%,
+                    #f1dfc0 30% 50%, #efcfcf 50% 100%);}
+.scale .marker {position: absolute; top: -6px; width: 3px; height: 24px;
+                background: #1f2933; border-radius: 2px;}
+.scale-ticks {position: relative; height: 1rem; font-size: .75rem;
+              color: #7b8794;}
+.scale-ticks span {position: absolute; transform: translateX(-50%);}
+.scale-ticks span:first-child {transform: none;}
+.scale-ticks span:last-child {transform: translateX(-100%);}
+.legend-row {display: flex; align-items: center; gap: .5rem;
+             font-size: .9rem; margin: .25rem 0;}
+.legend-box {width: 12px; height: 12px; border-radius: 2px;}
+.muted {color: #7b8794; font-size: .85rem;}
 </style>
 """
 
@@ -172,26 +196,28 @@ def get_factor_effects(model, row):
     return pd.Series(grouped).sort_values()
 
 
-def build_gauge(probability):
-    """Membuat grafik meteran kemungkinan dropout."""
-    figure = go.Figure(go.Indicator(
-        mode="gauge+number",
-        value=probability * 100,
-        number={"suffix": "%", "font": {"size": 40}},
-        gauge={
-            "axis": {"range": [0, 100], "ticksuffix": "%"},
-            "bar": {"color": "#1f2937", "thickness": 0.25},
-            "steps": [
-                {"range": [0, LOW_RISK * 100], "color": "#d1fae5"},
-                {"range": [LOW_RISK * 100, HIGH_RISK * 100],
-                 "color": "#fde68a"},
-                {"range": [HIGH_RISK * 100, 100], "color": "#fecaca"},
-            ],
-        },
-    ))
-    figure.update_layout(height=240, margin={"l": 45, "r": 45, "t": 20,
-                                             "b": 10})
-    return figure
+def section_label(text):
+    """Menampilkan judul kecil untuk tiap bagian."""
+    st.markdown(f'<p class="section-label">{text}</p>',
+                unsafe_allow_html=True)
+
+
+def show_result_panel(probability, level):
+    """Menampilkan tingkat risiko dan posisi kemungkinan dropout."""
+    st.markdown(
+        f'<div class="result-panel" '
+        f'style="border-color:{RISK_COLORS[level]}">'
+        '<p class="label">Tingkat risiko dropout</p>'
+        f'<p class="level" style="color:{RISK_COLORS[level]}">{level}</p>'
+        f'<p class="note">Kemungkinan dropout {probability:.1%}. '
+        f"{RISK_NOTES[level]}</p></div>"
+        f'<div class="scale"><div class="marker" '
+        f'style="left:calc({probability * 100:.1f}% - 1px)"></div></div>'
+        '<div class="scale-ticks"><span style="left:0">0%</span>'
+        f'<span style="left:{LOW_RISK:.0%}">{LOW_RISK:.0%}</span>'
+        f'<span style="left:{HIGH_RISK:.0%}">{HIGH_RISK:.0%}</span>'
+        '<span style="left:100%">100%</span></div>',
+        unsafe_allow_html=True)
 
 
 def build_factor_chart(effects):
@@ -205,13 +231,17 @@ def build_factor_chart(effects):
         orientation="h",
         marker_color=[COLOR_HIGH if value > 0 else COLOR_GOOD
                       for value in top.values],
+        hovertemplate="%{y}: %{x:.2f}<extra></extra>",
     ))
-    figure.add_vline(x=0, line_color="#888888", line_width=1)
+    figure.add_vline(x=0, line_color="#9aa5b1", line_width=1)
     figure.update_layout(
-        height=320, plot_bgcolor="rgba(0,0,0,0)",
+        height=300, plot_bgcolor="rgba(0,0,0,0)",
         paper_bgcolor="rgba(0,0,0,0)",
         margin={"l": 10, "r": 10, "t": 10, "b": 30},
-        xaxis_title="← menurunkan risiko | menaikkan risiko →")
+        xaxis={"title": "menurunkan risiko  ←  →  menaikkan risiko",
+               "showgrid": False, "zeroline": False},
+        yaxis={"showgrid": False},
+        font={"size": 13})
     return figure
 
 
@@ -220,28 +250,28 @@ def get_suggestions(student):
     suggestions = []
     if student["Tuition_fees_up_to_date"] == 0 or student["Debtor"] == 1:
         suggestions.append(
-            "💰 **Biaya kuliah**: ajak mahasiswa diskusi soal cicilan atau "
+            "**Biaya kuliah.** Ajak mahasiswa diskusi soal cicilan atau "
             "keringanan UKT, dan kasih info beasiswa.")
     for semester, label in [("1st", "1"), ("2nd", "2")]:
         enrolled = student[f"Curricular_units_{semester}_sem_enrolled"]
         approved = student[f"Curricular_units_{semester}_sem_approved"]
         if enrolled > 0 and approved / enrolled < 0.5:
             suggestions.append(
-                f"📚 **Nilai semester {label}**: cuma {int(approved)} dari "
+                f"**Nilai semester {label}.** Cuma {int(approved)} dari "
                 f"{int(enrolled)} mata kuliah yang lulus. Sebaiknya dapat "
                 "bimbingan dari dosen wali atau tutor.")
     if student["Daytime_evening_attendance"] == 0:
         suggestions.append(
-            "🌙 **Kuliah malam**: mahasiswa ini mungkin kuliah sambil kerja. "
+            "**Kuliah malam.** Mahasiswa ini mungkin kuliah sambil kerja. "
             "Bisa ditawarkan jadwal yang lebih fleksibel atau materi online.")
     if student["Age_at_enrollment"] >= 25:
         suggestions.append(
-            "🕒 **Usia 25 tahun ke atas**: mahasiswa di usia ini lebih "
-            "banyak yang dropout. Ajak ngobrol soal cara membagi waktu "
-            "antara kuliah, kerja, dan keluarga.")
+            "**Usia 25 tahun ke atas.** Mahasiswa di usia ini lebih banyak "
+            "yang dropout. Ajak ngobrol soal cara membagi waktu antara "
+            "kuliah, kerja, dan keluarga.")
     if not suggestions:
         suggestions.append(
-            "✅ Tidak ada masalah yang menonjol. Tetap pantau nilai dan "
+            "Tidak ada masalah yang menonjol. Tetap pantau nilai dan "
             "pembayaran setiap akhir semester.")
     return suggestions
 
@@ -249,18 +279,23 @@ def get_suggestions(student):
 def render_sidebar():
     """Menampilkan menu di sidebar."""
     with st.sidebar:
-        st.markdown("## 🎓 Jaya Jaya Institut")
-        st.caption("Prediksi mahasiswa yang berisiko dropout")
+        st.markdown("### Jaya Jaya Institut")
+        st.caption("Deteksi dini mahasiswa yang berisiko dropout")
         page = st.radio(
             "Menu",
-            ["Prediksi Satu Mahasiswa", "Prediksi Banyak Mahasiswa (CSV)",
-             "Tentang Model"],
+            ["Prediksi satu mahasiswa", "Prediksi banyak mahasiswa",
+             "Tentang model"],
             label_visibility="collapsed")
         st.divider()
-        st.markdown("**Tingkat risiko**")
-        st.markdown(f"🔴 Tinggi: ≥ {HIGH_RISK:.0%}  \n"
-                    f"🟠 Sedang: {LOW_RISK:.0%} – {HIGH_RISK:.0%}  \n"
-                    f"🟢 Rendah: < {LOW_RISK:.0%}")
+        section_label("Tingkat risiko")
+        legend = [("Tinggi", f"≥ {HIGH_RISK:.0%}"),
+                  ("Sedang", f"{LOW_RISK:.0%} – {HIGH_RISK:.0%}"),
+                  ("Rendah", f"< {LOW_RISK:.0%}")]
+        st.markdown("".join(
+            f'<div class="legend-row"><span class="legend-box" '
+            f'style="background:{RISK_COLORS[name]}"></span>'
+            f"{name} <span class='muted'>({rule})</span></div>"
+            for name, rule in legend), unsafe_allow_html=True)
     return page
 
 
@@ -268,10 +303,10 @@ def input_student_form():
     """Menampilkan form isian data mahasiswa."""
     courses = sorted(COURSE_LABELS, key=COURSE_LABELS.get)
 
-    with st.form("student_form"):
-        col1, col2, col3 = st.columns(3)
+    with st.form("student_form", border=False):
+        col1, col2, col3 = st.columns(3, gap="large")
         with col1:
-            st.subheader("📝 Pendaftaran")
+            section_label("Pendaftaran")
             course = st.selectbox("Program studi", courses,
                                   index=courses.index(9500),
                                   format_func=COURSE_LABELS.get)
@@ -281,10 +316,10 @@ def input_student_form():
             attendance = st.radio("Waktu kuliah", [1, 0], horizontal=True,
                                   format_func={1: "Siang",
                                                0: "Malam"}.get)
-            admission = st.slider("Nilai masuk (0–200)", 95.0, 190.0,
-                                  126.0, 0.5)
+            admission = st.number_input("Nilai masuk (0–200)", 95.0, 190.0,
+                                        126.0, 0.5)
         with col2:
-            st.subheader("👤 Data diri & biaya")
+            section_label("Data diri dan biaya")
             gender = st.radio("Gender", [0, 1], horizontal=True,
                               format_func={0: "Perempuan",
                                            1: "Laki-laki"}.get)
@@ -297,25 +332,23 @@ def input_student_form():
             debtor = st.checkbox("Punya utang ke kampus")
             tuition = st.checkbox("Pembayaran UKT lancar", value=True)
         with col3:
-            st.subheader("📚 Nilai")
-            st.markdown("**Semester 1**")
+            section_label("Nilai semester 1")
             left, right = st.columns(2)
-            enrolled_1 = left.number_input("Mata kuliah diambil", 0, 26, 6,
+            enrolled_1 = left.number_input("MK diambil", 0, 26, 6,
                                            key="enrolled_1")
-            approved_1 = right.number_input("Mata kuliah lulus", 0, 26, 5,
+            approved_1 = right.number_input("MK lulus", 0, 26, 5,
                                             key="approved_1")
-            grade_1 = st.slider("Rata-rata nilai smt 1 (0–20)", 0.0, 20.0,
-                                12.5, 0.1)
-            st.markdown("**Semester 2**")
+            grade_1 = st.number_input("Rata-rata nilai (0–20)", 0.0, 20.0,
+                                      12.5, 0.1, key="grade_1")
+            section_label("Nilai semester 2")
             left, right = st.columns(2)
-            enrolled_2 = left.number_input("Mata kuliah diambil", 0, 23, 6,
+            enrolled_2 = left.number_input("MK diambil", 0, 23, 6,
                                            key="enrolled_2")
-            approved_2 = right.number_input("Mata kuliah lulus", 0, 20, 5,
+            approved_2 = right.number_input("MK lulus", 0, 20, 5,
                                             key="approved_2")
-            grade_2 = st.slider("Rata-rata nilai smt 2 (0–20)", 0.0, 20.0,
-                                12.5, 0.1)
-        submitted = st.form_submit_button("🔍 Prediksi", type="primary",
-                                          width="stretch")
+            grade_2 = st.number_input("Rata-rata nilai (0–20)", 0.0, 20.0,
+                                      12.5, 0.1, key="grade_2")
+        submitted = st.form_submit_button("Prediksi", type="primary")
 
     if not submitted:
         return None
@@ -346,8 +379,9 @@ def input_student_form():
 
 def show_single_prediction(model):
     """Halaman prediksi untuk satu mahasiswa."""
-    st.title("Prediksi Risiko Dropout Mahasiswa")
-    st.write("Isi data mahasiswa di bawah ini, lalu klik **Prediksi**.")
+    st.title("Prediksi risiko dropout")
+    st.write("Isi data mahasiswa, lalu klik **Prediksi**. MK = mata "
+             "kuliah.")
     row = input_student_form()
     if row is None:
         return
@@ -357,26 +391,22 @@ def show_single_prediction(model):
     effects = get_factor_effects(model, row)
 
     st.divider()
-    left, right = st.columns([1, 1.3])
+    left, right = st.columns([1, 1.25], gap="large")
     with left:
-        st.markdown(
-            f'<div class="risk-card" style="background:{RISK_COLORS[level]}">'
-            f"<p>Tingkat risiko</p><h2>{level}</h2>"
-            f"<p>Kemungkinan mahasiswa ini dropout: {probability:.1%}</p>"
-            "</div>",
-            unsafe_allow_html=True)
-        st.plotly_chart(build_gauge(probability), width="stretch")
+        section_label("Hasil")
+        show_result_panel(probability, level)
+        st.write("")
+        section_label("Saran tindak lanjut")
+        st.markdown("\n".join(f"- {s}" for s in get_suggestions(
+            row.iloc[0])))
     with right:
-        st.markdown("**Faktor yang paling berpengaruh**")
-        st.plotly_chart(build_factor_chart(effects), width="stretch")
+        section_label("Faktor yang paling berpengaruh")
+        st.plotly_chart(build_factor_chart(effects), width="stretch",
+                        config={"displayModeBar": False})
         st.markdown(
-            '<span class="small-note">Dibandingkan dengan rata-rata '
-            "mahasiswa. Merah = menaikkan risiko, biru = menurunkan "
-            "risiko.</span>", unsafe_allow_html=True)
-
-    st.subheader("Saran tindak lanjut")
-    for suggestion in get_suggestions(row.iloc[0]):
-        st.markdown(f"- {suggestion}")
+            '<p class="muted">Dibandingkan dengan rata-rata mahasiswa. '
+            "Merah menaikkan risiko, biru menurunkan risiko.</p>",
+            unsafe_allow_html=True)
 
 
 def read_uploaded_csv(uploaded_file):
@@ -389,12 +419,11 @@ def read_uploaded_csv(uploaded_file):
 
 def show_batch_prediction(model):
     """Halaman prediksi untuk banyak mahasiswa sekaligus."""
-    st.title("Prediksi Banyak Mahasiswa Sekaligus")
-    st.write("Upload file CSV dengan format kolom yang sama seperti "
-             "dataset *students' performance*. Kolom `Status` tidak perlu "
-             "ada. Kalau bingung formatnya, download contoh file di bawah.")
+    st.title("Prediksi banyak mahasiswa")
+    st.write("Upload file CSV dengan kolom yang sama seperti dataset "
+             "*students' performance*. Kolom `Status` tidak perlu ada.")
     example = load_data().drop(columns="Status").sample(20, random_state=7)
-    st.download_button("⬇️ Download contoh file (20 mahasiswa)",
+    st.download_button("Download contoh file CSV",
                        example.to_csv(index=False, sep=";"),
                        "contoh_mahasiswa.csv", "text/csv")
 
@@ -418,9 +447,9 @@ def show_batch_prediction(model):
     counts = result["Risk_level"].value_counts()
     col1, col2, col3, col4 = st.columns(4)
     col1.metric("Jumlah mahasiswa", len(result))
-    col2.metric("🔴 Risiko tinggi", int(counts.get("Tinggi", 0)))
-    col3.metric("🟠 Risiko sedang", int(counts.get("Sedang", 0)))
-    col4.metric("🟢 Risiko rendah", int(counts.get("Rendah", 0)))
+    col2.metric("Risiko tinggi", int(counts.get("Tinggi", 0)))
+    col3.metric("Risiko sedang", int(counts.get("Sedang", 0)))
+    col4.metric("Risiko rendah", int(counts.get("Rendah", 0)))
 
     table = result.sort_values("Dropout_probability", ascending=False)
     table = table[list(RESULT_COLUMNS)]
@@ -431,7 +460,7 @@ def show_batch_prediction(model):
         "Kemungkinan dropout", format="%.2f", min_value=0, max_value=1)
     st.dataframe(table, width="stretch", hide_index=True,
                  column_config=column_config)
-    st.download_button("⬇️ Download hasil prediksi",
+    st.download_button("Download hasil prediksi",
                        result.to_csv(index=False),
                        "hasil_prediksi_dropout.csv", "text/csv",
                        type="primary")
@@ -440,7 +469,7 @@ def show_batch_prediction(model):
 def show_model_info():
     """Halaman penjelasan singkat tentang model."""
     best = MODEL_RESULTS.loc["Logistic Regression"]
-    st.title("Tentang Model")
+    st.title("Tentang model")
     st.write("Model yang dipakai adalah **Logistic Regression**. Model ini "
              "dilatih dengan 4.424 data mahasiswa dan memakai 17 kolom: "
              "data pendaftaran, data diri, biaya kuliah, dan nilai "
@@ -451,7 +480,7 @@ def show_model_info():
     st.caption("Hasil di data test (20% data yang tidak dipakai saat "
                "melatih model).")
 
-    st.subheader("Perbandingan model")
+    section_label("Perbandingan model")
     st.dataframe(MODEL_RESULTS, width="stretch")
     st.markdown(
         "- **Recall**: dari semua mahasiswa yang benar-benar dropout, "
@@ -467,13 +496,13 @@ def show_model_info():
 def main():
     """Menjalankan aplikasi Streamlit."""
     st.set_page_config(page_title="Prediksi Dropout - Jaya Jaya Institut",
-                       page_icon="🎓", layout="wide")
+                       layout="wide")
     st.markdown(CUSTOM_CSS, unsafe_allow_html=True)
     model = load_model()
     page = render_sidebar()
-    if page == "Prediksi Satu Mahasiswa":
+    if page == "Prediksi satu mahasiswa":
         show_single_prediction(model)
-    elif page == "Prediksi Banyak Mahasiswa (CSV)":
+    elif page == "Prediksi banyak mahasiswa":
         show_batch_prediction(model)
     else:
         show_model_info()
