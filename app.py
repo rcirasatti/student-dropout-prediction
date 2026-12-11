@@ -206,9 +206,10 @@ def build_factor_chart(effects):
         marker_color=[COLOR_HIGH if value > 0 else COLOR_GOOD
                       for value in top.values],
     ))
-    figure.add_vline(x=0, line_color="black", line_width=1)
+    figure.add_vline(x=0, line_color="#888888", line_width=1)
     figure.update_layout(
-        height=320, plot_bgcolor="white",
+        height=320, plot_bgcolor="rgba(0,0,0,0)",
+        paper_bgcolor="rgba(0,0,0,0)",
         margin={"l": 10, "r": 10, "t": 10, "b": 30},
         xaxis_title="← menurunkan risiko | menaikkan risiko →")
     return figure
@@ -229,11 +230,15 @@ def get_suggestions(student):
                 f"📚 **Nilai semester {label}**: cuma {int(approved)} dari "
                 f"{int(enrolled)} mata kuliah yang lulus. Sebaiknya dapat "
                 "bimbingan dari dosen wali atau tutor.")
-    if (student["Age_at_enrollment"] >= 25
-            or student["Daytime_evening_attendance"] == 0):
+    if student["Daytime_evening_attendance"] == 0:
         suggestions.append(
-            "🕒 **Waktu kuliah**: mahasiswa ini mungkin sambil kerja. "
-            "Bisa ditawarkan jadwal yang lebih fleksibel.")
+            "🌙 **Kuliah malam**: mahasiswa ini mungkin kuliah sambil kerja. "
+            "Bisa ditawarkan jadwal yang lebih fleksibel atau materi online.")
+    if student["Age_at_enrollment"] >= 25:
+        suggestions.append(
+            "🕒 **Usia 25 tahun ke atas**: mahasiswa di usia ini lebih "
+            "banyak yang dropout. Ajak ngobrol soal cara membagi waktu "
+            "antara kuliah, kerja, dan keluarga.")
     if not suggestions:
         suggestions.append(
             "✅ Tidak ada masalah yang menonjol. Tetap pantau nilai dan "
