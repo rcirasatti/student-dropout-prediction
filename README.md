@@ -50,7 +50,7 @@ docker run -d -p 3000:3000 --name metabase \
 # lalu buka http://localhost:3000
 ```
 
-Prototype juga bisa langsung dibuka secara online di Streamlit Community Cloud: **STREAMLIT_LINK**
+Prototype juga bisa langsung dibuka secara online di Streamlit Community Cloud: **https://student-dropout-prediction-rcirasatti.streamlit.app**
 
 Isi prototype Streamlit (`app.py`):
 
